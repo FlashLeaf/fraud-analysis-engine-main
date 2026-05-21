@@ -1,4 +1,4 @@
-I built a Forensic Fraud Analysis Engine that automates financial fraud investigation in seconds instead of days.
+I built a Forensic Fraud Analysis Engine that turns 3 days of manual spreadsheet pivoting into a 5-second automated pipeline.
 No paid platform. No enterprise stack. Just Python and curiosity.
 Here's exactly how 👇
 

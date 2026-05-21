@@ -18,7 +18,7 @@ from analyzer import layer_wise_summary
 from reporter import generate_integrated_leads
 from narrative import generate_executive_narrative
 from suspects import identify_suspect_accounts
-from graph_builder import build_transaction_flow_graph
+from Transaction_flow import build_transaction_flow_graph
 from exporter_word import export_word_report
 
 # Page configuration
@@ -105,23 +105,10 @@ st.markdown('<div class="subtitle-text">Police-Grade Forensic Analysis & Multi-L
 # -----------------------------
 st.sidebar.markdown("### 📥 Input Statement Source")
 
-# Check for files already in data/ directory
-existing_files = []
-if os.path.exists("data"):
-    existing_files = [f for f in os.listdir("data") if f.endswith((".xlsx", ".csv")) and f != ".gitkeep"]
-
-selected_existing = "None"
-if existing_files:
-    selected_existing = st.sidebar.selectbox(
-        "📂 Choose from local statements",
-        ["None"] + existing_files,
-        help="Select any statement placed in the data/ folder."
-    )
-
 uploaded_file = st.sidebar.file_uploader(
-    "📤 Or drag-and-drop a new statement file",
+    "📤 Drag-and-drop your statement file",
     type=["xlsx", "csv"],
-    help="Upload an Excel workbook or a CSV file."
+    help="Upload an Excel workbook or a CSV file. Data is processed locally and never leaves your machine."
 )
 
 st.sidebar.markdown("---")
@@ -148,8 +135,6 @@ if uploaded_file is not None:
     data_path = os.path.join("outputs", uploaded_file.name)
     with open(data_path, "wb") as f:
         f.write(uploaded_file.getbuffer())
-elif selected_existing != "None":
-    data_path = os.path.join("data", selected_existing)
 
 if data_path:
     with st.spinner("🔍 Executing high-speed forensic pipeline..."):
@@ -327,8 +312,9 @@ if data_path:
                 # Add filters
                 search_cashout = st.text_input("🔍 Search Cash-Out account number...", key="search_cashout")
                 temp_c_df = cashout_df.copy()
+                temp_c_df["dest_account"] = temp_c_df["dest_account"].astype(str)
                 if search_cashout:
-                    temp_c_df = temp_c_df[temp_c_df["dest_account"].astype(str).str.contains(search_cashout)]
+                    temp_c_df = temp_c_df[temp_c_df["dest_account"].str.contains(search_cashout)]
                 
                 display_cols = [
                     "dest_account",
@@ -355,8 +341,9 @@ if data_path:
             else:
                 search_suspects = st.text_input("🔍 Search Suspect account number...", key="search_suspects")
                 temp_s_df = suspects_df.copy()
+                temp_s_df["dest_account"] = temp_s_df["dest_account"].astype(str)
                 if search_suspects:
-                    temp_s_df = temp_s_df[temp_s_df["dest_account"].astype(str).str.contains(search_suspects)]
+                    temp_s_df = temp_s_df[temp_s_df["dest_account"].str.contains(search_suspects)]
                 
                 display_columns = [
                     "dest_account",

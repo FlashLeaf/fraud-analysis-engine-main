@@ -12,7 +12,7 @@ from reporter import generate_integrated_leads
 from narrative import generate_executive_narrative
 from suspects import identify_suspect_accounts
 
-from graph_builder import build_transaction_flow_graph
+from Transaction_flow import build_transaction_flow_graph
 
 def classification_audit(df, sample_size=20):
     """
