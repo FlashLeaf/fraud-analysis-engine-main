@@ -9,3 +9,23 @@ networkx
 pyvis
 
 
+
+# FastAPI Backend Dependencies
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary
+asyncpg
+passlib
+bcrypt<4.0.0
+python-jose[cryptography]
+python-multipart
+slowapi
+pytest
+pytest-asyncio
+httpx
+python-dotenv
+email-validator
+pydantic-settings
+alembic
+boto3
