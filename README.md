@@ -1,16 +1,8 @@
-# 🔍 Fraud Analysis Engine
-### AI-Assisted Financial Fraud Investigation Toolkit
+# 🕵️‍♂️ Fraud Analysis Engine
 
-![Python](https://img.shields.io/badge/Python-3.9%2B-blue?style=flat-square&logo=python)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
-![Status](https://img.shields.io/badge/Status-Active-brightgreen?style=flat-square)
-![Data](https://img.shields.io/badge/Real%20Data-Not%20Included-red?style=flat-square)
+**Automated Forensic Fund Flow Analysis for Financial Crime Investigations**
 
----
-
-## 📌 What is this?
-
-The **Fraud Analysis Engine** is a Python-based AI-assisted toolkit built to help **law enforcement agencies, cyber crime cells, and financial institutions** analyse large volumes of raw bank transaction data and convert it into actionable investigative intelligence — automatically.
+A Python-based engine that takes raw bank transaction data (CSV/Excel) and produces a complete forensic analysis pipeline — from data cleaning to layered fund-flow tracking, suspect scoring, interactive graph visualization, and police-grade investigation reports.
 
 Instead of manually sifting through thousands of transactions, investigators get:
 - A **visual fund-flow graph** showing how money moved between accounts
@@ -114,11 +106,46 @@ fraud-analysis-engine/
 │   ├── graph_builder.py     # Interactive HTML flow graph
 │   └── exporter_word.py     # Police-grade Word report export
 │
+├── src/backend/             # FastAPI secure backend (Phase 1–4)
+│   ├── main.py              # FastAPI app entry point & startup
+│   ├── config.py            # Settings (DB, JWT, S3, rate limits)
+│   ├── models.py            # SQLAlchemy models (User, AuditLog, AnalysisJob)
+│   ├── schemas.py           # Pydantic request/response schemas
+│   ├── database.py          # Async SQLAlchemy engine & session
+│   ├── middleware.py         # AuditLoggingMiddleware (structured JSON logs)
+│   ├── logging_config.py    # Structured JSON logging configuration
+│   ├── limiter.py           # Rate limiting configuration
+│   ├── routers/
+│   │   ├── auth_router.py       # JWT login, registration, RBAC
+│   │   ├── analysis_router.py   # /api/analysis/process & /refresh-urls
+│   │   ├── audit_router.py      # Admin-only audit log viewer
+│   │   └── health_router.py     # /health & /ready endpoints
+│   └── services/
+│       ├── analysis.py          # Server-side fraud analysis orchestration
+│       └── storage.py           # S3/MinIO artifact upload & pre-signed URLs
+│
+├── alembic/                 # Alembic migration scripts
+│   ├── env.py
+│   ├── script.py.mako
+│   └── versions/
+│
+├── tests/
+│   ├── test_analysis.py     # Artifact store & analysis endpoint tests
+│   └── test_security.py     # Auth, RBAC, rate limiting, logging tests
+│
+├── docs/
+│   ├── runbook.md           # Operational runbook (credential rotation, migrations)
+│   └── monitoring_queries.md # jq/log queries for abuse detection
+│
 ├── sample_data/
 │   └── sample_bank_data.csv # Fictional demo data (safe to run)
 │
 ├── outputs/                 # Generated reports (gitignored)
 ├── data/                    # Real case data folder (gitignored)
+├── docker-compose.yml       # PostgreSQL + MinIO + Backend stack
+├── backend.Dockerfile       # Backend container image
+├── Makefile                 # make up/down/test/migrate shortcuts
+├── alembic.ini              # Alembic configuration
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -213,6 +240,154 @@ python src/main.py --data data/bank_statement.xlsx
 | python-docx | Police-grade Word report export |
 | openpyxl | Excel file support |
 | scikit-learn | Data analysis support |
+| FastAPI | Secure backend API server |
+| PostgreSQL | Persistent storage (users, audit logs, jobs) |
+| SQLAlchemy + Alembic | Async ORM & schema migrations |
+| MinIO / S3 | Private artifact storage with pre-signed URLs |
+| boto3 | S3-compatible object store client |
+| Docker + Docker Compose | Containerized deployment |
+
+---
+
+## 🔒 Secure Architecture – Phases 1–4
+
+The project was evolved from a single-page Streamlit app into a production-ready, backend-driven platform with strong security and observability. Below is a summary of each phase.
+
+### Phase 1 – Secure Backend Foundations
+
+- Introduced a **FastAPI backend** with:
+  - JWT-based authentication.
+  - Role-based access control (`admin` vs `investigator`).
+  - Rate limiting and maximum upload size enforcement.
+- Added **PostgreSQL** for persistent storage:
+  - `users` table with hashed passwords and roles.
+  - `audit_logs` table for security events.
+- Implemented initial **structured audit logging** for security-sensitive endpoints.
+
+### Phase 2 – Move Logic to Backend
+
+- Migrated all fraud analysis logic from Streamlit into the FastAPI backend:
+  - All heavy analysis now runs server-side.
+- Refactored **Streamlit into a thin client** that only handles:
+  - Authentication UI.
+  - File upload.
+  - Display of results from backend responses.
+- Added **Pydantic validation** for all incoming schemas.
+- Responses initially returned Base64-encoded artifacts (HTML/DOCX) in JSON.
+
+### Phase 3 – Hardening, Observability, and Ops
+
+#### Health and Readiness
+- `GET /health` – lightweight liveness check (process up).
+- `GET /ready` – readiness check including `SELECT 1` on PostgreSQL; returns HTTP 503 if DB is unreachable.
+
+#### Advanced Structured Observability
+- Enhanced `AuditLoggingMiddleware` to log: `event_type`, `request_id`, `ip_address`, `user_id`, `process_time`, HTTP method, URL, and status code.
+- Specific `event_type` values: `auth_failure` (401), `forbidden` (403), `rate_limit_exceeded` (429), `payload_too_large` (413), `success` (2xx).
+- Strictly **no request bodies or sensitive query parameters** are logged.
+
+#### Operational Tooling
+- **Makefile**: `make up` / `make down` / `make test` / `make migrate`.
+- **Runbook** (`docs/runbook.md`): credential rotation, rate limit tuning, migration workflows.
+- **Monitoring Queries** (`docs/monitoring_queries.md`): `jq`/log queries for brute-force detection, rate-limit abuse, high-latency requests, and per-user activity.
+
+#### Alembic Integration
+- Schema changes applied via explicit migrations only (`alembic upgrade head`).
+- Removed `Base.metadata.create_all` from application startup.
+
+### Phase 4 – Artifact Store Migration (Base64 → S3/MinIO)
+
+#### AnalysisJob Model
+- New `analysis_jobs` table: `id` (UUID), `user_id`, `original_filename`, `status` (pending/completed/failed), `artifact_bucket`, `artifact_prefix`, `created_at`, `expires_at`.
+
+#### Storage Service (`src/backend/services/storage.py`)
+- `upload_artifact()` and `generate_presigned_url()` using `boto3`.
+- Configurable via: `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET_NAME`, `S3_REGION`, `URL_EXPIRATION_SECONDS`.
+
+#### API Changes
+- **`POST /api/analysis/process`**: Runs analysis → uploads artifacts to MinIO → returns `job_id`, metrics, pre-signed URLs, and `expires_at`. **No Base64 in responses.**
+- **`GET /api/analysis/{job_id}/refresh-urls`**: Ownership-enforced URL refresh (403 for other users, 404 for missing jobs).
+
+#### Streamlit Updates
+- Embeds HTML graph via `iframe` pointing to `flow_network_html_url`.
+- Download links for DOCX/CSV via `<a>` tags with pre-signed URLs.
+- Automatic URL refresh when `expires_at` is reached.
+
+#### MinIO + Docker Compose
+- `minio` service (ports 9000/9001) with `minio-setup` helper for bucket creation.
+- All buckets are **private**; pre-signed URLs are GET-only and short-lived (15 min default).
+
+#### Security & Audit Logs
+- Artifact logs: `artifact_job_created`, `artifact_url_generated`, `object_store_unavailable`.
+- Logs record `user_id`, `job_id`, `object_key` but **never** full pre-signed URLs or secrets.
+
+---
+
+## 🚀 Running with Docker (Secure Backend)
+
+### Prerequisites
+- Docker + Docker Compose
+- Python 3.10+ (only needed for local development outside Docker)
+
+### Quick Start
+
+```bash
+# Stop old containers
+docker compose down
+
+# Build the backend image
+docker compose build backend
+
+# Start the full stack (DB + MinIO + Backend)
+docker compose up -d
+```
+
+### Database Migrations
+
+```bash
+# Generate a new migration (only when models change)
+docker compose run --rm backend python -m alembic revision --autogenerate -m "Add AnalysisJob"
+
+# Apply migrations
+docker compose run --rm backend python -m alembic upgrade head
+```
+
+### Running Tests
+
+```bash
+docker compose run --rm -e PYTHONPATH=/app backend pytest
+```
+
+Or with `make` (if installed):
+
+```bash
+make test
+make migrate
+```
+
+---
+
+## ✅ Manual Testing Checklist
+
+1. **Login** via Streamlit and verify JWT auth works.
+2. **Upload** a sample statement and confirm:
+   - Analysis completes.
+   - Graph renders via MinIO URL.
+   - DOCX/CSV download links work.
+3. **Wait** for pre-signed URLs to expire and verify `/refresh-urls` is called automatically.
+4. **Tail backend logs** and use `docs/monitoring_queries.md` to verify:
+   - `auth_failure`, `rate_limit_exceeded`, `forbidden` events.
+   - `artifact_job_created`, `artifact_url_generated` events.
+   - No raw request bodies or pre-signed URLs in logs.
+
+---
+
+## 🗺️ Roadmap Ideas (Future Phases)
+
+- More granular RBAC (e.g., per-organization, per-case).
+- Additional fraud rules and machine learning scoring.
+- Case management UI (tagging, comments, escalation).
+- Better background job processing for heavy analyses.
 
 ---
 
