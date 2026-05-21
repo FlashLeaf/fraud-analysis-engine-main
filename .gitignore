@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.env
+
+# Case data & outputs (DO NOT UPLOAD)
+data/
+outputs/
+*.xlsx
+*.csv
+
+# OS files
+.DS_Store
+Thumbs.db
+

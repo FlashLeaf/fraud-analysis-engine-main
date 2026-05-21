@@ -1,0 +1,11 @@
+pandas
+numpy
+scikit-learn
+python-dateutil
+openpyxl
+python-docx
+streamlit
+networkx
+pyvis
+
+
