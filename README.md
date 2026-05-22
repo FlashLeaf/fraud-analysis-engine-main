@@ -30,36 +30,41 @@ This engine **automates the entire analytical pipeline**: from raw bank statemen
 
 ### 1. 🧹 Input Normalization & Validation
 - Dynamically scans, validates, and merges multiple sheets from a single Excel workbook
-- Handles inconsistent column naming across different bank statement formats
-- Validates mandatory fields before any processing begins
+- Handles inconsistent column naming across different bank statement formats using a curated synonym map (e.g., `"beneficiary bank name"` → `bank_name`, `"narration"` → `remarks`). If a required column cannot be matched to any known synonym, the normalizer fills it with a safe default and the downstream validator raises a clear `ValueError` naming the missing column — the pipeline never silently proceeds with incomplete data.
+- Validates mandatory fields (`txn_date`, `amount`, `disputed_amount`, `bank_name`, `ifsc`, `layer`, `dest_account`, `remarks`) before any processing begins
 - Hard-stops on data integrity failures — no silent errors, no wrong outputs
 
+> **Note on bank statement format coverage:** Indian banks produce wildly inconsistent statement exports. The normalizer covers common formats from major banks, but edge cases will arise. When they do, the validator will raise a specific error (e.g., `"Missing required columns: {'ifsc'}"`) rather than producing wrong outputs. If you encounter a format that isn't handled, open an issue with a redacted sample header row.
+
 ### 2. 🏷️ Transaction Classification Engine
-- Automatically classifies every transaction:
-  - ATM / POS Withdrawals
+- Automatically classifies every transaction using keyword matching against transaction remarks:
+  - ATM / POS / AEPS Withdrawals
+  - Cheque Withdrawals
   - Low-value testing transactions (< ₹500)
   - Refunds & Reversals
   - Holds & Other Transfers
-- Generates a **mandatory classification audit sample** for manual spot-checking
+- Generates a **classification audit sample** for manual spot-checking. Currently, the sample is drawn from the full classified dataset for the investigator to review. Future improvements could include stratified sampling (ensuring each classification category is represented) or edge-case-focused sampling (prioritizing transactions near classification boundaries).
 
 ### 3. 🔁 Layer-Wise Fund Flow Analysis
 - Groups transactions by laundering layer
 - Calculates per-layer: total transactions, total amount, disputed (fraud) amount, low-value count
 - Reveals **dispersion vs. concentration** behavior patterns used in layering schemes
 
-### 4. 🧠 AI-Driven Investigative Lead Generation
-- Automatically surfaces:
-  - Peak laundering dates & time windows
+### 4. 🧠 Automated Investigative Lead Generation
+- Uses deterministic, rule-based analytics (not ML) to automatically surface:
+  - Peak laundering dates & time windows (ranked by total transaction volume)
   - Banks and IFSCs most heavily involved
   - Exit channels (ATM / POS cashouts)
   - Layer-wise activity clusters
 - Each lead includes: **why it matters** + **recommended next action**
 
+> **Transparency note:** This feature is rule-based analytics — it ranks dates by aggregate transaction volume and flags cash-out activity using keyword classification. No machine learning models are involved in lead generation. `scikit-learn` is listed as a dependency for potential future ML scoring but is not currently used in the core analytical pipeline.
+
 ### 5. 🎯 Suspect & Beneficiary Account Identification
-- Scores and ranks accounts by risk level based on:
-  - Appearance frequency across layers
-  - Withdrawal behavior
-  - Low-value testing patterns
+- Scores and ranks accounts by risk level using an explicit, auditable formula:
+  - `risk_score = (withdrawal_count × 2) + (low_value_txn_count × 3)`
+  - Focuses on accounts in the deepest 3 layers (where cash-out typically occurs)
+  - Factors: withdrawal frequency, low-value testing patterns (< ₹500), total withdrawal amount
 - Outputs a prioritized list for **freezing orders and notices**
 
 ### 6. 💸 Cash-Out Account Detection
@@ -160,15 +165,13 @@ fraud-analysis-engine/
 
 ### Install dependencies
 
-```bash
-pip install pandas networkx pyvis python-docx openpyxl streamlit numpy scikit-learn python-dateutil
-```
-
-Or using requirements.txt:
+The `requirements.txt` file contains **all** dependencies for both the core analysis engine and the secure backend (FastAPI, SQLAlchemy, Alembic, boto3, etc.). Just use:
 
 ```bash
 pip install -r requirements.txt
 ```
+
+> **Note:** If you only want to run the standalone analysis pipeline (`src/main.py`) without the backend, the core dependencies are: `pandas`, `networkx`, `pyvis`, `python-docx`, `openpyxl`, `streamlit`, `numpy`, `python-dateutil`. The backend-specific packages (`fastapi`, `sqlalchemy`, `alembic`, `boto3`, `python-jose`, `slowapi`, `uvicorn`, etc.) are only needed when running via Docker with the secure backend.
 
 ---
 
@@ -193,6 +196,8 @@ python src/main.py --data data/bank_statement.xlsx
 ```
 
 > ⚠️ Never commit real case data. The `data/` folder and all `.csv`/`.xlsx` files are blocked by `.gitignore`.
+
+> 🔴 **Security warning – Standalone mode:** The CLI (`src/main.py`) and standalone Streamlit (`src/app.py` without the backend) have **no authentication, no rate limiting, and no audit logging**. They are intended for single-user, local-only use (e.g., demos, development, or an investigator running analysis on their own machine). **Do not expose standalone mode on a shared network or multi-user environment.** For any networked or multi-user deployment, use the secure Docker-based backend (see [Running with Docker](#-running-with-docker-secure-backend) below).
 
 ---
 
@@ -239,7 +244,7 @@ python src/main.py --data data/bank_statement.xlsx
 | networkx + pyvis | Fund-flow graph generation |
 | python-docx | Police-grade Word report export |
 | openpyxl | Excel file support |
-| scikit-learn | Data analysis support |
+| scikit-learn | Listed for future ML scoring (not currently used in core pipeline) |
 | FastAPI | Secure backend API server |
 | PostgreSQL | Persistent storage (users, audit logs, jobs) |
 | SQLAlchemy + Alembic | Async ORM & schema migrations |
@@ -315,7 +320,9 @@ The project was evolved from a single-page Streamlit app into a production-ready
 
 #### MinIO + Docker Compose
 - `minio` service (ports 9000/9001) with `minio-setup` helper for bucket creation.
-- All buckets are **private**; pre-signed URLs are GET-only and short-lived (15 min default).
+- All buckets are **private**; pre-signed URLs are GET-only and short-lived (15 min default, configurable via `URL_EXPIRATION_SECONDS`).
+
+> **URL expiry and the investigator workflow:** The default 15-minute expiry is a security trade-off. In practice, an officer may open the analysis, step away, and return an hour later. When this happens, Streamlit automatically detects the expired `expires_at` timestamp and transparently calls `GET /api/analysis/{job_id}/refresh-urls` to obtain fresh URLs — no re-analysis needed, no user action required. The officer simply sees the report load normally. If you need a longer window (e.g., for email-based report sharing), increase `URL_EXPIRATION_SECONDS` in your `.env` file.
 
 #### Security & Audit Logs
 - Artifact logs: `artifact_job_created`, `artifact_url_generated`, `object_store_unavailable`.
@@ -384,10 +391,14 @@ make migrate
 
 ## 🗺️ Roadmap Ideas (Future Phases)
 
+- **Explainability for risk scores** — Investigators will ask "why is this account flagged?" A per-account explanation (e.g., *"appeared in 3 layers, 4 low-value testing transactions, ₹2.3L ATM withdrawal"*) would make freezing orders much easier to justify in court.
+- **Background job queue** — Heavy analysis currently blocks an HTTP request. For large statements (10K+ transactions), this should move to a background task queue (e.g., Celery + Redis) with status polling.
+- **Case versioning** — If a new statement is uploaded for the same case, the system should diff results rather than overwrite, allowing investigators to see what changed.
+- **Stratified audit sampling** — Improve the classification audit sample to use stratified or edge-case-focused sampling for stronger evidentiary credibility.
 - More granular RBAC (e.g., per-organization, per-case).
 - Additional fraud rules and machine learning scoring.
 - Case management UI (tagging, comments, escalation).
-- Better background job processing for heavy analyses.
+- **Core module test coverage** — The current test suite covers the backend API layer (auth, RBAC, rate limiting, artifact store, health endpoints). Tests for the core analytical modules (`classifier.py`, `analyzer.py`, `suspects.py`, `cashout.py`) are not yet written. These are the most logic-heavy components and the most likely source of silent errors on edge cases — adding unit tests for them is a high priority.
 
 ---
 
