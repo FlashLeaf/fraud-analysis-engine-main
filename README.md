@@ -262,7 +262,7 @@ The project was evolved from a single-page Streamlit app into a production-ready
 
 - Introduced a **FastAPI backend** with:
   - JWT-based authentication.
-  - Role-based access control (`admin` vs `investigator`).
+  - Role-based access control (`admin` vs `investigator`). Self-registration always creates an investigator; the only admin is the one created at startup from `ADMIN_USERNAME` and `ADMIN_PASSWORD`.
   - Rate limiting and maximum upload size enforcement.
 - Added **PostgreSQL** for persistent storage:
   - `users` table with hashed passwords and roles.
@@ -337,6 +337,8 @@ The project was evolved from a single-page Streamlit app into a production-ready
 - Python 3.10+ (only needed for local development outside Docker)
 
 ### Quick Start
+
+Copy `.env.example` to `.env` and set `JWT_SECRET_KEY` (32+ characters) and `ADMIN_PASSWORD` (12+ characters). The backend refuses to start without them; there are no built-in defaults.
 
 ```bash
 # Stop old containers
