@@ -11,7 +11,7 @@ To rotate the `JWT_SECRET_KEY`:
 To rotate DB credentials without downtime (if using advanced orchestrators) or with minimal downtime:
 1. Access PostgreSQL directly and alter the user's password:
    `ALTER USER fraud_user WITH PASSWORD 'new_secure_password';`
-2. Update the `DATABASE_URL` in `.env` to match the new credentials.
+2. Update `POSTGRES_PASSWORD` and the password inside `DATABASE_URL` in `.env` to match the new credentials.
 3. Restart the backend containers immediately: `docker compose restart backend`.
 
 ## 3. Adjusting Rate Limits and Upload Size

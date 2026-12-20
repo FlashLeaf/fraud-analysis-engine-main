@@ -223,6 +223,15 @@ def test_settings_require_secrets(monkeypatch):
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
 
+def test_settings_require_s3_credentials(monkeypatch):
+    """No fallback to MinIO's well-known minioadmin credentials."""
+    from pydantic import ValidationError
+    from src.backend.config import Settings
+    monkeypatch.delenv("S3_ACCESS_KEY", raising=False)
+    monkeypatch.delenv("S3_SECRET_KEY", raising=False)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
 @pytest.mark.asyncio
 async def test_valid_token_username_is_logged(caplog):
     """A correctly signed token puts the real username in the audit log."""
