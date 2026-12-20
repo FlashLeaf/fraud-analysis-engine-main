@@ -173,7 +173,7 @@ The `requirements.txt` file contains **all** dependencies for both the core anal
 pip install -r requirements.txt
 ```
 
-> **Note:** If you only want to run the standalone analysis pipeline (`src/main.py`) without the backend, the core dependencies are: `pandas`, `networkx`, `pyvis`, `python-docx`, `openpyxl`, `streamlit`, `numpy`, `python-dateutil`. The backend-specific packages (`fastapi`, `sqlalchemy`, `alembic`, `boto3`, `PyJWT`, `slowapi`, `uvicorn`, etc.) are only needed when running via Docker with the secure backend.
+> **Note:** If you only want to run the standalone analysis pipeline (`src/main.py`) without the backend, the core dependencies are: `pandas`, `networkx`, `python-docx`, `openpyxl`, `streamlit`, `numpy`, `python-dateutil`. The backend-specific packages (`fastapi`, `sqlalchemy`, `alembic`, `boto3`, `PyJWT`, `slowapi`, `uvicorn`, etc.) are only needed when running via Docker with the secure backend.
 
 ---
 
@@ -243,7 +243,7 @@ python src/main.py --data data/bank_statement.xlsx
 | Python 3.9+ | Core engine |
 | Streamlit | Interactive Web Dashboard & UI |
 | pandas / numpy | Data loading, normalization, analysis |
-| networkx + pyvis | Fund-flow graph generation |
+| networkx + vis-network | Fund-flow graph generation |
 | python-docx | Police-grade Word report export |
 | openpyxl | Excel file support |
 | scikit-learn | Listed for future ML scoring (not currently used in core pipeline) |
