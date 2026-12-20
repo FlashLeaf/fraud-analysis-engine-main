@@ -173,7 +173,7 @@ The `requirements.txt` file contains **all** dependencies for both the core anal
 pip install -r requirements.txt
 ```
 
-> **Note:** If you only want to run the standalone analysis pipeline (`src/main.py`) without the backend, the core dependencies are: `pandas`, `networkx`, `pyvis`, `python-docx`, `openpyxl`, `streamlit`, `numpy`, `python-dateutil`. The backend-specific packages (`fastapi`, `sqlalchemy`, `alembic`, `boto3`, `python-jose`, `slowapi`, `uvicorn`, etc.) are only needed when running via Docker with the secure backend.
+> **Note:** If you only want to run the standalone analysis pipeline (`src/main.py`) without the backend, the core dependencies are: `pandas`, `networkx`, `pyvis`, `python-docx`, `openpyxl`, `streamlit`, `numpy`, `python-dateutil`. The backend-specific packages (`fastapi`, `sqlalchemy`, `alembic`, `boto3`, `PyJWT`, `slowapi`, `uvicorn`, etc.) are only needed when running via Docker with the secure backend.
 
 ---
 

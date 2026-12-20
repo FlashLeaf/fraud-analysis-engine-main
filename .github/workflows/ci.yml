@@ -59,8 +59,8 @@ jobs:
           pip install -r requirements.txt bandit pip-audit
       - name: Bandit (static analysis, medium severity and up)
         run: bandit -r src -ll
-      - name: pip-audit (known vulnerabilities in dependencies)
-        run: pip-audit
+      - name: pip-audit (known vulnerabilities in the project requirements)
+        run: pip-audit -r requirements.txt
       - name: Pinned versions used in this run
         if: always()
         run: pip freeze

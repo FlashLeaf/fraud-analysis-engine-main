@@ -18,7 +18,7 @@ psycopg2-binary
 asyncpg
 passlib
 bcrypt<4.0.0
-python-jose[cryptography]
+PyJWT
 python-multipart
 slowapi
 pytest
