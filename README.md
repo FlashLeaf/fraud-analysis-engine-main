@@ -1,5 +1,7 @@
 # 🕵️‍♂️ Fraud Analysis Engine
 
+[![CI](https://github.com/FlashLeaf/fraud-analysis-engine-main/actions/workflows/ci.yml/badge.svg)](https://github.com/FlashLeaf/fraud-analysis-engine-main/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Automated Forensic Fund Flow Analysis for Financial Crime Investigations**
 
 A Python-based engine that takes raw bank transaction data (CSV/Excel) and produces a complete forensic analysis pipeline — from data cleaning to layered fund-flow tracking, suspect scoring, interactive graph visualization, and police-grade investigation reports.
@@ -409,6 +411,25 @@ make migrate
 This tool is intended for **authorized investigative and educational use only**.  
 The authors assume no liability for misuse or unauthorized analysis of financial data.  
 Always ensure you have proper legal authorization before analysing any transaction data.
+
+---
+
+## 🔁 Continuous Integration
+
+Every push and pull request runs on GitHub Actions (`.github/workflows/ci.yml`):
+
+- **Tests:** `pytest` on Python 3.10 and 3.11
+- **Lint:** `ruff` (syntax errors and undefined names)
+- **Static security analysis:** `bandit` on `src/`, failing on medium severity and up
+- **Dependency vulnerabilities:** `pip-audit` against the installed requirements
+
+Dependabot opens weekly update PRs for Python packages, GitHub Actions and Docker images.
+
+---
+
+## 📄 License
+
+Released under the [MIT License](LICENSE).
 
 ---
 

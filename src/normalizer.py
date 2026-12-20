@@ -1,3 +1,6 @@
+import pandas as pd
+
+
 def normalize_columns(df):
     df = df.copy()
     df.columns = df.columns.str.lower().str.strip()
@@ -66,7 +69,7 @@ def normalize_columns(df):
     }
 
     defaults = {
-        "txn_date": pd.NaT if "pd" in globals() else None,
+        "txn_date": pd.NaT,
         "amount": 0,
         "disputed_amount": 0,
         "bank_name": "unknown",
@@ -76,7 +79,6 @@ def normalize_columns(df):
         "remarks": "",
     }
 
-    import pandas as pd
 
     for col in required:
         if col not in df.columns:
