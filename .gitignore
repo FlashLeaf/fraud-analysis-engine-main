@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 .env
+*.db
 
 # Case data & outputs (DO NOT UPLOAD)
 data/

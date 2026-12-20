@@ -27,5 +27,7 @@ httpx
 python-dotenv
 email-validator
 pydantic-settings
+aiosqlite
+greenlet
 alembic
 boto3
