@@ -321,7 +321,7 @@ The project was evolved from a single-page Streamlit app into a production-ready
 - Automatic URL refresh when `expires_at` is reached.
 
 #### MinIO + Docker Compose
-- `minio` service (ports 9000/9001) with `minio-setup` helper for bucket creation.
+- `minio` service (ports 9000/9001, bound to localhost) with `minio-setup` helper for bucket creation; credentials come from `.env`.
 - All buckets are **private**; pre-signed URLs are GET-only and short-lived (15 min default, configurable via `URL_EXPIRATION_SECONDS`).
 
 > **URL expiry and the investigator workflow:** The default 15-minute expiry is a security trade-off. In practice, an officer may open the analysis, step away, and return an hour later. When this happens, Streamlit automatically detects the expired `expires_at` timestamp and transparently calls `GET /api/analysis/{job_id}/refresh-urls` to obtain fresh URLs — no re-analysis needed, no user action required. The officer simply sees the report load normally. If you need a longer window (e.g., for email-based report sharing), increase `URL_EXPIRATION_SECONDS` in your `.env` file.
@@ -340,7 +340,9 @@ The project was evolved from a single-page Streamlit app into a production-ready
 
 ### Quick Start
 
-Copy `.env.example` to `.env` and set `JWT_SECRET_KEY` (32+ characters) and `ADMIN_PASSWORD` (12+ characters). The backend refuses to start without them; there are no built-in defaults.
+Copy `.env.example` to `.env` and replace every `change_me` value: `POSTGRES_PASSWORD`, `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD` (and the matching `S3_ACCESS_KEY`/`S3_SECRET_KEY` and `DATABASE_URL`), `JWT_SECRET_KEY` (32+ characters) and `ADMIN_PASSWORD` (12+ characters). Docker Compose and the backend both refuse to start without them; there are no built-in defaults.
+
+Published ports (backend 8000, MinIO 9000/9001) listen on `127.0.0.1` only, and PostgreSQL is reachable only inside the Compose network.
 
 ```bash
 # Stop old containers

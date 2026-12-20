@@ -4,6 +4,8 @@ import os
 # before the app is imported.
 os.environ.setdefault("JWT_SECRET_KEY", "test-only-secret-key-not-for-production-0123456789")
 os.environ.setdefault("ADMIN_PASSWORD", "test-only-admin-password")
+os.environ.setdefault("S3_ACCESS_KEY", "test-only-s3-user")
+os.environ.setdefault("S3_SECRET_KEY", "test-only-s3-secret")
 
 import pytest
 

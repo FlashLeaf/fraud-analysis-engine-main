@@ -15,8 +15,10 @@ class Settings(BaseSettings):
     
     # Phase 4: S3 / MinIO Settings
     S3_ENDPOINT: str = "http://minio:9000"
-    S3_ACCESS_KEY: str = "minioadmin"
-    S3_SECRET_KEY: str = "minioadmin"
+    # No defaults: the well-known MinIO "minioadmin" pair is the first thing
+    # anyone tries. Set these in .env (they match MINIO_ROOT_USER/PASSWORD).
+    S3_ACCESS_KEY: str = Field(min_length=3)
+    S3_SECRET_KEY: str = Field(min_length=8)
     S3_BUCKET_NAME: str = "fraud-artifacts"
     S3_REGION: str = "us-east-1"
     URL_EXPIRATION_SECONDS: int = 900 # 15 minutes

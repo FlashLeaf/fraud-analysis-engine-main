@@ -31,10 +31,12 @@ jobs:
           # Throwaway values so the app's settings load; never used outside CI.
           JWT_SECRET_KEY: ci-only-secret-key-not-for-production-0123456789
           ADMIN_PASSWORD: ci-only-admin-password
+          S3_ACCESS_KEY: ci-only-s3-user
+          S3_SECRET_KEY: ci-only-s3-secret
         run: python -m pytest tests/ -v
 
   lint:
-    name: Lint (ruff)
+    name: Lint (ruff, docker compose)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +45,8 @@ jobs:
           python-version: "3.11"
       - run: pip install ruff
       - run: ruff check .
+      - name: Validate docker-compose.yml with the example .env
+        run: cp .env.example .env && docker compose config --quiet
 
   security:
     name: Security scans (bandit, pip-audit)
