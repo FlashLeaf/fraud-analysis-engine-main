@@ -113,7 +113,8 @@ if not st.session_state.token:
             try:
                 resp = requests.post(
                     f"{BACKEND_URL}/api/auth/login", 
-                    data={"username": username, "password": password}
+                    data={"username": username, "password": password},
+                    timeout=30,
                 )
                 if resp.status_code == 200:
                     st.session_state.token = resp.json()["access_token"]
@@ -170,7 +171,7 @@ if uploaded_file is not None and st.sidebar.button("Run Analysis", type="primary
         files = {"file": (uploaded_file.name, uploaded_file.getvalue(), uploaded_file.type)}
         
         try:
-            resp = requests.post(f"{BACKEND_URL}/api/analysis/process", headers=headers, files=files)
+            resp = requests.post(f"{BACKEND_URL}/api/analysis/process", headers=headers, files=files, timeout=300)
         except Exception as e:
             st.error("❌ Connection error: Could not reach backend.")
             st.stop()
@@ -205,7 +206,7 @@ if st.session_state.analysis_result:
         if datetime.now(pytz.utc) >= expires_at:
             with st.spinner("🔄 Artifact URLs expired. Requesting fresh secure links..."):
                 headers = {"Authorization": f"Bearer {st.session_state.token}"}
-                refresh_resp = requests.get(f"{BACKEND_URL}/api/analysis/{result['job_id']}/refresh-urls", headers=headers)
+                refresh_resp = requests.get(f"{BACKEND_URL}/api/analysis/{result['job_id']}/refresh-urls", headers=headers, timeout=30)
                 
                 if refresh_resp.status_code == 200:
                     fresh_urls = refresh_resp.json()

@@ -201,10 +201,10 @@ async def test_register_cannot_choose_admin_role():
 async def test_forged_token_name_not_logged(caplog):
     """A token signed with the wrong key is rejected and its username never reaches the log."""
     import logging
-    from jose import jwt
+    import jwt
     caplog.set_level(logging.INFO, logger="fraud_backend")
 
-    forged = jwt.encode({"sub": "admin", "role": "admin"}, "attacker-chosen-key", algorithm="HS256")
+    forged = jwt.encode({"sub": "admin", "role": "admin"}, "attacker-chosen-key-that-is-not-the-server-secret-0123", algorithm="HS256")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         response = await ac.post("/api/audit-logs", headers={"Authorization": f"Bearer {forged}"})
     assert response.status_code == 401

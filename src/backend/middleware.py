@@ -2,7 +2,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 import uuid
 import time
-from jose import JWTError, jwt
+import jwt
+from jwt import InvalidTokenError as JWTError
 from src.backend.config import settings
 from src.backend.logging_config import logger
 
