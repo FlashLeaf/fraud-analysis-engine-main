@@ -4,6 +4,25 @@ import json
 from pathlib import Path
 
 
+def json_for_script(obj) -> str:
+    """Serialise obj as JSON that is safe to place inside an HTML <script> block.
+
+    json.dumps alone leaves "</script>" intact, so an account number such as
+    "</script><script>...</script>" taken from an uploaded spreadsheet could end
+    the script block early and run its own code in the report. Escaping <, >, &
+    and the two JavaScript line separators keeps the JSON valid and identical
+    once parsed, while making it impossible to break out of the block.
+    """
+    return (
+        json.dumps(obj)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
 def build_transaction_flow_graph(
     df: pd.DataFrame,
     output_file: str = "outputs/transaction_flow.html",
@@ -232,6 +251,7 @@ def build_transaction_flow_graph(
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Transaction Flow – Fraud Investigation</title>
 <script>{vis_source}</script>
@@ -372,12 +392,15 @@ def build_transaction_flow_graph(
 
 <script>
 window.onerror = function(msg, url, lineNo, columnNo, error) {{
-  document.getElementById("graph").innerHTML = `<div style="color:red; padding:20px; font-family:monospace; z-index:9999; position:relative; background:#1e293b;"><h3>Javascript Error!</h3><p>${{msg}}</p><p>Line: ${{lineNo}}</p></div>`;
+  const box = document.createElement("div");
+  box.style.cssText = "color:red; padding:20px; font-family:monospace; z-index:9999; position:relative; background:#1e293b;";
+  box.textContent = "JavaScript error: " + msg + " (line " + lineNo + ")";
+  document.getElementById("graph").replaceChildren(box);
   return false;
 }};
 
-const ALL_NODES = {json.dumps(nodes_js)};
-const ALL_EDGES = {json.dumps(edges_js)};
+const ALL_NODES = {json_for_script(nodes_js)};
+const ALL_EDGES = {json_for_script(edges_js)};
 const MAX_EDGE_AMT = {max_edge_amt};
 
 let nodesDS, edgesDS, network;
