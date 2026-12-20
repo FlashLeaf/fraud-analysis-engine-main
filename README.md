@@ -336,7 +336,7 @@ The project was evolved from a single-page Streamlit app into a production-ready
 
 ### Prerequisites
 - Docker + Docker Compose
-- Python 3.10+ (only needed for local development outside Docker)
+- Python 3.11+ (only needed for local development outside Docker)
 
 ### Quick Start
 
@@ -418,7 +418,7 @@ Always ensure you have proper legal authorization before analysing any transacti
 
 Every push and pull request runs on GitHub Actions (`.github/workflows/ci.yml`):
 
-- **Tests:** `pytest` on Python 3.10 and 3.11
+- **Tests:** `pytest` on Python 3.11 and 3.12
 - **Lint:** `ruff` (syntax errors and undefined names)
 - **Static security analysis:** `bandit` on `src/`, failing on medium severity and up
 - **Dependency vulnerabilities:** `pip-audit` against the installed requirements
