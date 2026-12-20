@@ -10,7 +10,7 @@ from src.backend.auth import get_current_user
 from src.backend.models import User, AnalysisJob
 from src.backend.schemas import AnalysisResultOut, AnalysisUrlsOut
 from src.backend.services.analysis import process_fraud_analysis
-from src.backend.services.storage import upload_artifact, generate_presigned_url
+from src.backend.services.storage import upload_artifact, generate_presigned_url, StorageUnavailable
 from src.backend.limiter import limiter
 from src.backend.config import settings
 from src.backend.logging_config import logger
@@ -137,7 +137,9 @@ async def process_analysis(
     except Exception as e:
         new_job.status = "failed"
         await db.commit()
-        if "object_store_unavailable" in str(getattr(e, "args", [])) or "ConnectionError" in str(e):
+        # Match on the exception type: the old check searched the message text
+        # for "ConnectionError", which a real connection error never contains.
+        if isinstance(e, (StorageUnavailable, ConnectionError)):
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Artifact storage is currently unavailable. Please try again later.")
         
         # Avoid leaking tracebacks directly, log them properly
@@ -209,7 +211,9 @@ async def refresh_urls(
             "expires_at": expires_at
         }
     except Exception as e:
-        if "object_store_unavailable" in str(getattr(e, "args", [])) or "ConnectionError" in str(e):
+        # Match on the exception type: the old check searched the message text
+        # for "ConnectionError", which a real connection error never contains.
+        if isinstance(e, (StorageUnavailable, ConnectionError)):
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Artifact storage is currently unavailable.")
         logger.error(f"Failed to refresh URLs: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to refresh artifact URLs.")

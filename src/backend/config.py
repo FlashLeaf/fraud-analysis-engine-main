@@ -1,12 +1,15 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite+aiosqlite:///./test.db"
-    JWT_SECRET_KEY: str = "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
+    # No defaults for secrets: the app refuses to start until they are set in
+    # the environment or .env. Generate one with: python -c "import secrets; print(secrets.token_hex(32))"
+    JWT_SECRET_KEY: str = Field(min_length=32)
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     ADMIN_USERNAME: str = "admin"
-    ADMIN_PASSWORD: str = "securepassword"
+    ADMIN_PASSWORD: str = Field(min_length=12)
     FRONTEND_URL: str = "http://localhost:8501"
     MAX_FILE_SIZE_MB: int = 10
     

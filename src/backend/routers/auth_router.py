@@ -24,7 +24,7 @@ async def register(request: Request, user_in: UserCreate, db: AsyncSession = Dep
         username=user_in.username,
         email=user_in.email,
         hashed_password=hashed_pwd,
-        role=user_in.role
+        role="investigator"
     )
     db.add(new_user)
     await db.commit()

@@ -6,7 +6,8 @@ class UserCreate(BaseModel):
     username: str
     email: EmailStr
     password: str
-    role: Optional[str] = "investigator"
+    # No role field: self-registration always creates an investigator.
+    # Any "role" sent by the client is ignored.
 
 class UserOut(BaseModel):
     id: int

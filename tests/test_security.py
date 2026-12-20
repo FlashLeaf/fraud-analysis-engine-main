@@ -175,3 +175,72 @@ async def test_repeated_unauthorized_logging_correlation(caplog):
         assert "request_id" in record.extra_info
         assert record.extra_info["event_type"] == "auth_failure"
         assert record.extra_info["user_id"] == "anonymous"  # No valid token provided
+
+@pytest.mark.asyncio
+async def test_register_cannot_choose_admin_role():
+    """Self-registration must not grant admin, whatever role the client sends."""
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        response = await ac.post("/api/auth/register", json={
+            "username": "sneaky",
+            "email": "sneaky@example.com",
+            "password": "password123",
+            "role": "admin"
+        })
+        assert response.status_code == 201
+        assert response.json()["role"] == "investigator"
+
+        login_res = await ac.post("/api/auth/login", data={
+            "username": "sneaky",
+            "password": "password123"
+        })
+        token = login_res.json()["access_token"]
+        audit = await ac.post("/api/audit-logs", headers={"Authorization": f"Bearer {token}"})
+    assert audit.status_code == 403
+
+@pytest.mark.asyncio
+async def test_forged_token_name_not_logged(caplog):
+    """A token signed with the wrong key is rejected and its username never reaches the log."""
+    import logging
+    from jose import jwt
+    caplog.set_level(logging.INFO, logger="fraud_backend")
+
+    forged = jwt.encode({"sub": "admin", "role": "admin"}, "attacker-chosen-key", algorithm="HS256")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        response = await ac.post("/api/audit-logs", headers={"Authorization": f"Bearer {forged}"})
+    assert response.status_code == 401
+
+    records = [r for r in caplog.records if hasattr(r, "extra_info") and r.extra_info.get("url") == "/api/audit-logs"]
+    assert records
+    for record in records:
+        assert record.extra_info["user_id"] == "invalid_token"
+
+def test_settings_require_secrets(monkeypatch):
+    """The app refuses to start without a JWT secret and admin password."""
+    from pydantic import ValidationError
+    from src.backend.config import Settings
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+@pytest.mark.asyncio
+async def test_valid_token_username_is_logged(caplog):
+    """A correctly signed token puts the real username in the audit log."""
+    import logging
+    caplog.set_level(logging.INFO, logger="fraud_backend")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        await ac.post("/api/auth/register", json={
+            "username": "loggeduser",
+            "email": "loggeduser@example.com",
+            "password": "password123"
+        })
+        login_res = await ac.post("/api/auth/login", data={
+            "username": "loggeduser",
+            "password": "password123"
+        })
+        token = login_res.json()["access_token"]
+        await ac.post("/api/audit-logs", headers={"Authorization": f"Bearer {token}"})
+
+    records = [r for r in caplog.records if hasattr(r, "extra_info") and r.extra_info.get("url") == "/api/audit-logs"]
+    assert records
+    assert all(r.extra_info["user_id"] == "loggeduser" for r in records)

@@ -2,6 +2,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 import uuid
 import time
+from jose import JWTError, jwt
+from src.backend.config import settings
 from src.backend.logging_config import logger
 
 class AuditLoggingMiddleware(BaseHTTPMiddleware):
@@ -18,12 +20,11 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
         if auth_header and auth_header.startswith("Bearer "):
             token = auth_header.split(" ")[1]
             try:
-                import jwt
-                # Decode without verification just to get the username for logging
-                # Actual verification happens in auth.py dependencies
-                payload = jwt.decode(token, options={"verify_signature": False})
+                # Verify the signature before trusting the username, so a forged
+                # token cannot write someone else's name into the audit log.
+                payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.ALGORITHM])
                 user_id = payload.get("sub", "anonymous")
-            except Exception:
+            except JWTError:
                 user_id = "invalid_token"
 
         # Log request start

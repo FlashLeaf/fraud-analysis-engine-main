@@ -3,6 +3,10 @@ from botocore.exceptions import ClientError
 from src.backend.config import settings
 from src.backend.logging_config import logger
 
+class StorageUnavailable(Exception):
+    """The artifact store (S3/MinIO) could not be reached or refused the request."""
+
+
 def get_s3_client():
     return boto3.client(
         's3',
@@ -24,7 +28,7 @@ def upload_artifact(file_bytes: bytes, object_key: str, content_type: str = "app
         )
     except Exception as e:
         logger.error("Failed to upload artifact", extra={"extra_info": {"event_type": "object_store_unavailable", "error": str(e)}})
-        raise e
+        raise StorageUnavailable(str(e)) from e
 
 def generate_presigned_url(object_key: str) -> str:
     """Generates a short-lived pre-signed URL for downloading an artifact."""
@@ -41,4 +45,4 @@ def generate_presigned_url(object_key: str) -> str:
         return url
     except Exception as e:
         logger.error("Failed to generate presigned URL", extra={"extra_info": {"event_type": "object_store_unavailable", "error": str(e)}})
-        raise e
+        raise StorageUnavailable(str(e)) from e
